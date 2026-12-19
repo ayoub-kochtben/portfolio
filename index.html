@@ -860,16 +860,22 @@ document.querySelectorAll('[data-count]').forEach(el => cio.observe(el));
     const btn = form.querySelector('button[type=submit]');
     btn.disabled = true;
     say('Sending…');
+    // FormSubmit can take a while to deliver the email: keep the visitor informed
+    const slow = setTimeout(() => say('Still sending… the mail service is slow right now, please keep this page open.'), 6000);
     let res, data = {};
     try {
       res = await fetch(form.action.replace('formsubmit.co/', 'formsubmit.co/ajax/'), {
-        method: 'POST', headers: { Accept: 'application/json' }, body: new FormData(form)
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(Object.fromEntries(new FormData(form)))
       });
       data = await res.json().catch(() => ({}));
     } catch (err) {
+      clearTimeout(slow);
       form.submit(); // network problem: fall back to the classic submission
       return;
     }
+    clearTimeout(slow);
     btn.disabled = false;
     if (res.ok && String(data.success) !== 'false') {
       form.reset();
